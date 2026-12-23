@@ -1,0 +1,32 @@
+# Changelog
+
+## 2.0.0
+
+### Breaking changes
+
+- `react-native-localize` is now a peer dependency, so the app has to install it itself. Versions 2 and 3 both work. Before, the package brought its own copy of version 2, which breaks in an app that uses version 3.
+- `pluralize` always returns a string. An unsupported `locale` throws a `RangeError`; before, the function returned an `Error` object.
+- Files inside the package can no longer be imported directly, only the package itself.
+
+### Fixed
+
+- Wrong forms for whole numbers:
+  - Slovenian: 1–4
+  - Romanian and Maltese: 2–9
+  - Arabic: 0
+  - Latvian: 10, 20, 30 and other numbers that end in 0
+  - Belarusian, Bosnian, Croatian, Russian, Serbian and Ukrainian: 111–114, 211–214 and so on
+  - Polish: 112–114, 212–214 and so on
+  - Icelandic, Latvian, Lithuanian and Macedonian: 111, 211 and so on
+- Wrong forms for fractions, such as 1.1 in Russian.
+- `import pluralize from "@kodozorro/pluralizer"` works. The README always showed it, but there was no default export.
+- Locales with a region, such as `en-US` or `en_US`, are understood.
+- Irish and Sorbian work under their real codes: `ga`, `hsb` and `dsb`. The old `gd-ie` and `sb` still work.
+- An empty form, as in `["", "s"]`, is no longer taken for an error.
+- Without `locale`, words that cannot be in the device language no longer turn into `undefined` or an error.
+
+### Added
+
+- Brazilian Portuguese (`pt-BR`) follows its own rule.
+- Breton (`br`), Shuar (`jiv`) and the general code for Norwegian (`no`).
+- Compiled JavaScript with type declarations instead of TypeScript sources.
