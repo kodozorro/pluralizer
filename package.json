@@ -1,6 +1,6 @@
 {
   "name": "@kodozorro/pluralizer",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Pluralize words in 50 languages: picks the right plural form for a number. Works in browsers, Node.js and React Native, written in TypeScript.",
   "keywords": [
     "plural",
