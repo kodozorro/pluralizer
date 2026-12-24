@@ -4,8 +4,12 @@ export interface PluralRule {
   readonly languages: readonly string[];
   /** How many plural forms a word has in these languages. */
   readonly forms: number;
-  /** Returns the index of the form for a number that is not negative. */
-  readonly select: (n: number) => number;
+  /**
+   * Returns the index of the form for a number that is not negative.
+   * `fraction` holds the digits written after its decimal point, zeros at the
+   * end included: "50" for 1.50, nothing for a whole number.
+   */
+  readonly select: (n: number, fraction: string) => number;
 }
 
 /** Is it a whole number from `min` to `max`? */
@@ -25,25 +29,34 @@ const byLastTwoDigits = (n: number): number => {
   return rest === 1 ? 0 : rest === 2 ? 1 : isBetween(rest, 3, 4) ? 2 : 3;
 };
 
+/** Is the number written without a fraction? 1.0 is not, nor is infinity. */
+const isWhole = (n: number, fraction: string): boolean =>
+  !fraction && Number.isInteger(n);
+
 /** Some languages look at the digits after the point: 1.21 goes like 21. */
-const getEnding = (n: number): number =>
-  Number.isInteger(n) ? n : Number(String(n).split(".")[1]);
+const getEnding = (n: number, fraction: string): number =>
+  fraction ? Number(fraction.slice(-2)) : n;
 
 /** One form for 1, another for everything else. */
-export const oneOrOther: PluralRule = {
+export const oneOrOther = {
   // Danish, Dutch, English, Faroese, German, Norwegian (Bokmål, Nynorsk),
   // Swedish, Estonian, Finnish, Hungarian, Basque, Greek, Hebrew, Italian,
   // Portuguese, Spanish, Catalan, Vietnamese
-  languages:
-    "da nl en fo de nb nn no sv et fi hu eu el he it pt es ca vi".split(" "),
+  // prettier-ignore
+  languages: [
+    "da", "nl", "en", "fo", "de", "nb", "nn", "no", "sv", "et",
+    "fi", "hu", "eu", "el", "he", "it", "pt", "es", "ca", "vi",
+  ],
   forms: 2,
-  select: (n) => (n === 1 ? 0 : 1),
-};
+  select: (n, fraction) => (n === 1 && !fraction ? 0 : 1),
+} as const satisfies PluralRule;
 
 // Whole numbers follow the rules Mozilla used to translate Firefox:
 // https://github.com/mozilla/gecko-dev/blob/esr102/intl/locale/PluralForm.jsm
 // Those rules leave fractions out, here they are modelled on Unicode CLDR.
-const rules: readonly PluralRule[] = [
+// In about half of the languages a number written with a fraction is never
+// whole, even 1.0: their rules look at `fraction`. In the rest 1.0 goes like 1.
+const rules = [
   oneOrOther,
   {
     // Chinese, Japanese, Korean, Persian, Turkish, Thai, Lao
@@ -61,7 +74,10 @@ const rules: readonly PluralRule[] = [
     // Latvian
     languages: ["lv"],
     forms: 3,
-    select: (n) => (n % 10 === 0 ? 0 : endsInOne(getEnding(n)) ? 1 : 2),
+    select: (n, fraction) => {
+      if (n % 10 === 0) return 0;
+      return endsInOne(n) || endsInOne(getEnding(n, fraction)) ? 1 : 2;
+    },
   },
   {
     // Scottish Gaelic
@@ -77,11 +93,10 @@ const rules: readonly PluralRule[] = [
     // Romanian
     languages: ["ro"],
     forms: 3,
-    select: (n) => {
-      if (n === 1) return 0;
-      return n === 0 || isBetween(n % 100, 1, 19) || !Number.isInteger(n)
-        ? 1
-        : 2;
+    select: (n, fraction) => {
+      if (n === 1 && !fraction) return 0;
+      if (!isWhole(n, fraction)) return 1;
+      return n === 0 || isBetween(n % 100, 1, 19) ? 1 : 2;
     },
   },
   {
@@ -97,34 +112,40 @@ const rules: readonly PluralRule[] = [
     // Belarusian, Russian, Ukrainian
     languages: ["be", "ru", "uk"],
     forms: 3,
-    select: (n) => {
-      if (endsInOne(n)) return 0;
-      return endsInTwoToFour(n) || !Number.isInteger(n) ? 1 : 2;
+    select: (n, fraction) => {
+      if (!isWhole(n, fraction)) return 1;
+      return endsInOne(n) ? 0 : endsInTwoToFour(n) ? 1 : 2;
     },
   },
   {
     // Slovak, Czech
     languages: ["sk", "cs"],
     forms: 3,
-    select: (n) => (n === 1 ? 0 : isBetween(n, 2, 4) ? 1 : 2),
+    select: (n, fraction) => {
+      if (fraction) return 2;
+      return n === 1 ? 0 : isBetween(n, 2, 4) ? 1 : 2;
+    },
   },
   {
     // Polish
     languages: ["pl"],
     forms: 3,
-    select: (n) => (n === 1 ? 0 : endsInTwoToFour(n) ? 1 : 2),
+    select: (n, fraction) => {
+      if (fraction) return 2;
+      return n === 1 ? 0 : endsInTwoToFour(n) ? 1 : 2;
+    },
   },
   {
     // Slovenian
     languages: ["sl"],
     forms: 4,
-    select: (n) => (Number.isInteger(n) ? byLastTwoDigits(n) : 2),
+    select: (n, fraction) => (isWhole(n, fraction) ? byLastTwoDigits(n) : 2),
   },
   {
     // Upper Sorbian, Lower Sorbian; `sb` is the code from version 1
     languages: ["hsb", "dsb", "sb"],
     forms: 4,
-    select: (n) => byLastTwoDigits(getEnding(n)),
+    select: (n, fraction) => byLastTwoDigits(getEnding(n, fraction)),
   },
   {
     // Irish; `gd-ie` is the code from version 1
@@ -163,7 +184,7 @@ const rules: readonly PluralRule[] = [
     // Icelandic, Macedonian
     languages: ["is", "mk"],
     forms: 2,
-    select: (n) => (endsInOne(getEnding(n)) ? 0 : 1),
+    select: (n, fraction) => (endsInOne(getEnding(n, fraction)) ? 0 : 1),
   },
   {
     // Breton
@@ -197,15 +218,20 @@ const rules: readonly PluralRule[] = [
     // Bosnian, Croatian, Serbian
     languages: ["bs", "hr", "sr"],
     forms: 3,
-    select: (n) => {
-      const ending = getEnding(n);
+    select: (n, fraction) => {
+      const ending = getEnding(n, fraction);
       return endsInOne(ending) ? 0 : endsInTwoToFour(ending) ? 1 : 2;
     },
   },
-];
+] as const satisfies readonly PluralRule[];
 
-const ruleByLanguage = new Map(
-  rules.flatMap((rule) =>
+/** How many forms a word has in each language: 2 for `en`, 3 for `ru`. */
+export type FormCounts = {
+  [Rule in (typeof rules)[number] as Rule["languages"][number]]: Rule["forms"];
+};
+
+const ruleByLanguage = new Map<string, PluralRule>(
+  rules.flatMap((rule: PluralRule) =>
     rule.languages.map((language) => [language, rule] as const),
   ),
 );

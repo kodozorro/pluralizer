@@ -89,10 +89,11 @@
     "build:commonjs": "tsc --outDir dist/commonjs --module commonjs",
     "build:module": "tsc -p tsconfig.module.json && node -e \"fs.writeFileSync('dist/module/package.json', JSON.stringify({ type: 'module' }))\"",
     "build": "npm run clean && npm run build:commonjs && npm run build:module",
-    "check": "tsc --noEmit && prettier --check .",
+    "check": "tsc --noEmit && tsc -p test-types && prettier --check .",
     "format": "prettier --write .",
     "pretest": "npm run build",
-    "test": "node --test",
+    "test": "npm run test:types && node --test",
+    "test:types": "tsc -p test-types/tsconfig.package.json && tsc -p test-types/tsconfig.package.json --module esnext --moduleResolution bundler",
     "prepack": "npm run build",
     "prepublishOnly": "npm run check && npm test"
   },

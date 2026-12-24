@@ -20,39 +20,121 @@ Upgrading from version 1? See the [changelog](https://github.com/kodozorro/plura
 ```ts
 import pluralize from "@kodozorro/pluralizer";
 
-pluralize(1, ["bird", "birds"], true, false, "en"); // "1 bird"
-pluralize(5, ["bird", "birds"], true, false, "en"); // "5 birds"
+pluralize(1, ["bird", "birds"], { locale: "en", withNumber: true }); // "1 bird"
+pluralize(5, ["bird", "birds"], { locale: "en", withNumber: true }); // "5 birds"
 
 const words = ["синица", "синицы", "синиц"];
 
-pluralize(1, words, true, false, "ru"); // "1 синица"
-pluralize(3, words, true, false, "ru"); // "3 синицы"
-pluralize(5, words, true, false, "ru"); // "5 синиц"
+pluralize(1, words, { locale: "ru", withNumber: true }); // "1 синица"
+pluralize(3, words, { locale: "ru", withNumber: true }); // "3 синицы"
+pluralize(5, words, { locale: "ru", withNumber: true }); // "5 синиц"
+pluralize(5, words, { locale: "ru" }); // "синиц"
 ```
 
 CommonJS works too: `const { pluralize } = require("@kodozorro/pluralizer")`.
 
-Only the first two arguments are required:
+Only the first two arguments are required. The settings go in an object or one by one:
 
 ```ts
+pluralize(number, words, options);
 pluralize(number, words, withNumber, after, locale);
+
+pluralize(22, words, { locale: "ru", withNumber: true }); // "22 синицы"
+pluralize(22, words, true, false, "ru"); // "22 синицы"
 ```
 
-| Argument     | Type       | Meaning                                                                             |
-| ------------ | ---------- | ----------------------------------------------------------------------------------- |
-| `number`     | `number`   | The number the word goes with                                                       |
-| `words`      | `string[]` | All forms of the word, in the [order its language needs](#order-of-the-forms)       |
-| `withNumber` | `boolean`  | Add the number before the word: `5 birds`                                           |
-| `after`      | `boolean`  | Together with `withNumber`, put the number after the word: `birds 5`                |
-| `locale`     | `string`   | Language of the words: `ru`, `pt-BR`. By default, the language of the user's system |
+| Argument  | Type       | Meaning                                                                       |
+| --------- | ---------- | ----------------------------------------------------------------------------- |
+| `number`  | `number`   | The number the word goes with                                                 |
+| `words`   | `string[]` | All forms of the word, in the [order its language needs](#order-of-the-forms) |
+| `options` | `object`   | The settings from the next table                                              |
+
+| Setting        | Type                  | Default                       | Meaning                                                              |
+| -------------- | --------------------- | ----------------------------- | -------------------------------------------------------------------- |
+| `locale`       | `string`              | Language of the user's system | Language of the words: `ru`, `pt-BR`                                 |
+| `withNumber`   | `boolean`             | `false`                       | Add the number before the word: `5 birds`                            |
+| `after`        | `boolean`             | `false`                       | Together with `withNumber`, put the number after the word: `birds 5` |
+| `numberFormat` | `boolean` or `object` | `false`                       | Write the number [the way the language does](#numbers): `1,5`        |
+| `fractionForm` | `string`              | None                          | [The form for a fraction](#fractions): `1,5 рабочего дня`            |
+
+`withNumber`, `after` and `locale` can also follow the words one by one, in this order. `numberFormat` and `fractionForm` only go in the object.
 
 ### Which language to pass
 
 `locale` is the language **the words are in**, so pass the language your site or app is shown in. If it is not in the table below, `pluralize` throws a `RangeError`.
 
+If the interface has one language, write it in every call: `{ locale: "ru" }`. The result then does not depend on the system of the user, and [TypeScript checks the number of forms](#typescript).
+
 Without `locale`, the package takes the language of the system the code runs on: of the browser, of the phone, or of the server, which knows nothing about the visitor. Leave `locale` out only if the words are always in that language. When they clearly are not, because the language is not in the table or needs a different number of forms, the first form goes with 1 and the second with everything else, as in English.
 
 If you pass fewer forms than the language needs, the last one is used in place of the missing ones.
+
+### Numbers
+
+By default the number is added the way JavaScript writes it: `1.5`, `1234567`. With `numberFormat`, it is written the way the language does:
+
+```ts
+const days = ["день", "дня", "дней"];
+const ru = { locale: "ru", withNumber: true, numberFormat: true };
+
+pluralize(1.5, days, { locale: "ru", withNumber: true }); // "1.5 дня"
+pluralize(1.5, days, ru); // "1,5 дня"
+pluralize(-1.5, days, ru); // "-1,5 дня"
+pluralize(1234567, days, ru); // "1 234 567 дней"
+```
+
+`numberFormat: true` writes the number with [`Intl.NumberFormat`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/NumberFormat) for `locale`, or for the language of the user's system if there is no `locale`. An object adds three settings of `Intl.NumberFormat` to that: `minimumFractionDigits`, `maximumFractionDigits` and `useGrouping`.
+
+The word goes with the number as it is written, not as you passed it:
+
+```ts
+const whole = { ...ru, numberFormat: { maximumFractionDigits: 0 } };
+
+pluralize(1.2, days, whole); // "1 день"
+pluralize(1.8, days, whole); // "2 дня"
+pluralize(1.8, days, { ...whole, withNumber: false }); // "дня"
+
+const tenths = { ...ru, numberFormat: { minimumFractionDigits: 1 } };
+
+pluralize(1, days, tenths); // "1,0 дня"
+```
+
+The last line is not a mistake: Russian, English and about half of the other languages take a number written with a fraction for a fraction, even if it is 1.0.
+
+### Fractions
+
+For a number with a fraction, the rules of the language pick one of the forms you passed: `1,5 дня`. Sometimes none of them fits. Russian needs another adjective: `2 рабочих дня`, but `1,5 рабочего дня`. Czech, Lithuanian, Polish and Slovak have a form of their own for fractions: `1,5 dnia` in Polish. Pass that form as `fractionForm`:
+
+```ts
+const work = ["рабочий день", "рабочих дня", "рабочих дней"];
+const options = {
+  locale: "ru",
+  withNumber: true,
+  numberFormat: true,
+  fractionForm: "рабочего дня",
+};
+
+pluralize(1, work, options); // "1 рабочий день"
+pluralize(2, work, options); // "2 рабочих дня"
+pluralize(5, work, options); // "5 рабочих дней"
+pluralize(1.5, work, options); // "1,5 рабочего дня"
+```
+
+`fractionForm` goes with every number that is written with a fraction, `1,0` too. A number that is rounded to a whole one, such as 1.2 with `maximumFractionDigits: 0`, takes one of the usual forms.
+
+### TypeScript
+
+If `locale` is written in the code, TypeScript checks that there are as many words as the language has forms:
+
+```ts
+pluralize(5, ["день", "дня", "дней"], { locale: "ru" }); // OK
+pluralize(5, ["день", "дня"], { locale: "ru" }); // Error: Source has 2 element(s) but target requires 3
+pluralize(1, ["day", "days", "days"], { locale: "en-US" }); // Error: Source has 3 element(s) but target allows only 2
+```
+
+The check works for the settings in an object. There is nothing to check if the words are a `string[]` of unknown length, or if `locale` is a `string` that is only known when the code runs.
+
+The type of the settings is exported as `PluralizeOptions`. The type declarations need TypeScript 4.1 or newer.
 
 ### React Native
 
@@ -83,7 +165,7 @@ If you always pass `locale`, there is nothing to set up. If you leave it out, in
 
 The rules are the ones [Mozilla used to translate Firefox](https://github.com/mozilla/gecko-dev/blob/esr102/intl/locale/PluralForm.jsm).
 
-Fractions work too: 1.5 синицы. Czech, Lithuanian, Polish and Slovak have one more form for them, which is not in this list, so they get the last one.
+Fractions work too: 1.5 синицы. Czech, Lithuanian, Polish and Slovak have one more form for them, which is not in this list, so they get the last one unless you pass [`fractionForm`](#fractions).
 
 ## License
 

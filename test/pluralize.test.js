@@ -244,6 +244,15 @@ test("asks react-native-localize for the language in React Native", () => {
 
   assert.equal(pluralizeNative(5, ["синица", "синицы", "синиц"]), "синиц");
 
+  // The number is written in the language of the phone too
+  assert.equal(
+    pluralizeNative(1.5, ["синица", "синицы", "синиц"], {
+      withNumber: true,
+      numberFormat: true,
+    }),
+    "1,5 синицы",
+  );
+
   locales = [];
   assert.equal(pluralizeNative(5, ["bird", "birds"]), "birds");
 });

@@ -17,6 +17,8 @@ try {
 const getDeviceLocale = (): string =>
   localize?.getLocales()[0]?.languageTag ?? getSystemLocale();
 
+export type { PluralizeOptions } from "./createPluralize.js";
+
 export const pluralize = createPluralize(getDeviceLocale);
 
 export default pluralize;

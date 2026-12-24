@@ -1,0 +1,9 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "paths": { "@kodozorro/pluralizer": ["../src/index.ts"] }
+  },
+  "include": ["."]
+}

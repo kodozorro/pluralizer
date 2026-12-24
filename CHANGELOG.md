@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.2.0
+
+### Added
+
+- The settings can go in an object: `pluralize(22, words, { locale: "ru", withNumber: true })`. The old way, `pluralize(22, words, true, false, "ru")`, works as before. The type of the object is exported as `PluralizeOptions`.
+- TypeScript checks the number of forms. `pluralize(5, ["день", "дня"], { locale: "ru" })` no longer compiles, because Russian needs three forms. The check works for the settings in an object with `locale` written in the code. The settings given one by one are not checked, as before.
+- `numberFormat` writes the number the way the language does: `1,5 дня`, `1 234 567 дней`. It uses `Intl.NumberFormat` and takes its `minimumFractionDigits`, `maximumFractionDigits` and `useGrouping`. The word goes with the number as it is written: 1.8 rounded to 2 takes the form for 2, and 1 written as 1,0 takes the form for a fraction.
+- `fractionForm` is a form of its own for fractions: `1,5 рабочего дня` next to `2 рабочих дня`. This is also how Czech, Lithuanian, Polish and Slovak get their form for fractions.
+
+### Changed
+
+- The type declarations need TypeScript 4.1 or newer.
+
+### Fixed
+
+- A number below 0.000001, which JavaScript writes as `1e-7`, gets the form its last digit needs in Bosnian, Croatian, Icelandic, Latvian, Macedonian, Serbian and Sorbian.
+
 ## 2.1.0
 
 - Works in any TypeScript or JavaScript project, not only in React Native: in browsers, in Node.js and wherever else there is `Intl`.
