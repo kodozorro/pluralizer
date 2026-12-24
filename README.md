@@ -134,6 +134,22 @@ pluralize(1, ["day", "days", "days"], { locale: "en-US" }); // Error: Source has
 
 The check works for the settings in an object. There is nothing to check if the words are a `string[]` of unknown length, or if `locale` is a `string` that is only known when the code runs.
 
+In a generic function the language can be a type parameter, which TypeScript does not know yet. A `string[]` is fine there, but a list with a known number of words is rejected. Pass the language as a plain string, or do without the type parameter:
+
+```ts
+const days = { ru: ["день", "дня", "дней"], en: ["day", "days"] } as const;
+
+// The language is a type parameter: `locale as string`
+function withTypeParameter<Locale extends keyof typeof days>(locale: Locale) {
+  return pluralize(5, days[locale], { locale: locale as string });
+}
+
+// The language is one of two: nothing else is needed
+function withUnion(locale: keyof typeof days) {
+  return pluralize(5, days[locale], { locale });
+}
+```
+
 The type of the settings is exported as `PluralizeOptions`. The type declarations need TypeScript 4.1 or newer.
 
 ### React Native

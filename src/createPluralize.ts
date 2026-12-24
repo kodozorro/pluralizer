@@ -53,28 +53,41 @@ type FormCount<Locale extends string> = string extends Locale
         : number
     : never;
 
-/** A list of `Count` words. */
-type Forms<
-  Count extends number,
-  Words extends readonly string[] = readonly [],
-> = Words["length"] extends Count
-  ? Words
-  : Forms<Count, readonly [...Words, string]>;
+/** Lists of one to six words. */
+interface WordLists {
+  1: readonly [string];
+  2: readonly [string, string];
+  3: readonly [string, string, string];
+  4: readonly [string, string, string, string];
+  5: readonly [string, string, string, string, string];
+  6: readonly [string, string, string, string, string, string];
+}
 
 /**
- * The words as they are if the language can have that many forms. If it
- * cannot, a list of as many words as the language needs, so that TypeScript
- * reports the difference.
+ * The list for each number of forms in the rules. If a language comes with
+ * more forms than `WordLists` has, this type does not compile.
  */
-type FittingWords<Words extends readonly string[], Count extends number> = [
-  Count,
-] extends [never]
+type Forms = Pick<WordLists, FormCounts[keyof FormCounts]>;
+
+/**
+ * What the words of a call have to be: a list of as many words as the
+ * language has forms. If the language or the number of words is only known
+ * when the code runs, any list will do.
+ *
+ * The answer does not repeat the type of the words, except for a list of
+ * unknown length. Otherwise a call that picks one of several lists, as in
+ * `isShort ? shortWords : longWords`, would have to pass them all for one.
+ */
+type FittingWords<
+  Words extends readonly string[],
+  Count extends number,
+> = number extends Words["length"]
   ? Words
-  : number extends Count
-    ? Words
-    : [Extract<Count, Words["length"]>] extends [never]
-      ? Forms<Count>
-      : Words;
+  : [Count] extends [never]
+    ? readonly string[]
+    : number extends Count
+      ? readonly string[]
+      : Forms[Count & keyof Forms];
 
 export interface Pluralize {
   /**

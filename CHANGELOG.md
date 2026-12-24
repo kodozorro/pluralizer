@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1
+
+### Fixed
+
+- A call with the settings in an object compiles when the words are one of several lists, as in `isShort ? shortWords : longWords` or `words[locale]`. TypeScript rejected it in 2.2.0 if the lists were written with `as const`.
+- The same call compiles inside a generic function, where the language is a type parameter, if the words are a `string[]`. A list with a known number of words still needs `locale as string` there: the README now tells about it.
+
 ## 2.2.0
 
 ### Added
