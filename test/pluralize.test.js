@@ -1,20 +1,18 @@
 const assert = require("node:assert/strict");
-const { beforeEach, test } = require("node:test");
-
-// Stands in for the native module, which only loads inside React Native
-let deviceLocales;
-require.cache[require.resolve("react-native-localize")] = {
-  exports: { getLocales: () => deviceLocales },
-  loaded: true,
-};
+const { beforeEach, mock, test } = require("node:test");
 
 const { default: defaultExport, pluralize } = require("@kodozorro/pluralizer");
 
-const setDeviceLocale = (languageTag) => {
-  deviceLocales = [{ languageTag }];
-};
+const loadedAtStart = Object.keys(require.cache);
 
-beforeEach(() => setDeviceLocale("en-US"));
+let systemLocale;
+mock.method(Intl, "DateTimeFormat", function () {
+  return { resolvedOptions: () => ({ locale: systemLocale }) };
+});
+
+beforeEach(() => {
+  systemLocale = "en-US";
+});
 
 // Numbers that go with the first form, with the second one and so on
 const wholeNumbers = {
@@ -192,28 +190,72 @@ test("throws if the language is not supported", () => {
   });
 });
 
-test("uses the language of the device by default", () => {
-  setDeviceLocale("ru-RU");
+test("uses the language of the system by default", () => {
+  systemLocale = "ru-RU";
   assert.equal(pluralize(5, ["синица", "синицы", "синиц"]), "синиц");
 
-  setDeviceLocale("pt-BR");
+  systemLocale = "pt-BR";
   assert.equal(pluralize(0, ["pássaro", "pássaros"]), "pássaro");
 });
 
-test("does not apply the device language to words in another one", () => {
+test("does not apply the system language to words in another one", () => {
   const words = ["bird", "birds"];
 
   // Japanese has one form, Russian three, Welsh six, Hindi is not supported
   for (const locale of ["ja-JP", "ru-RU", "cy-GB", "hi-IN"]) {
-    setDeviceLocale(locale);
+    systemLocale = locale;
     assert.equal(pluralize(1, words, true), "1 bird", locale);
     assert.equal(pluralize(21, words, true), "21 birds", locale);
   }
-
-  deviceLocales = [];
-  assert.equal(pluralize(5, words, true), "5 birds");
 });
 
 test("has the same function as the default export", () => {
   assert.equal(defaultExport, pluralize);
+});
+
+test("works as an ES module", async () => {
+  const module = await import("@kodozorro/pluralizer");
+
+  assert.equal(module.default, module.pluralize);
+  assert.equal(module.pluralize(5, ["bird", "birds"], true), "5 birds");
+});
+
+test("loads nothing from React Native outside of it", () => {
+  assert.deepEqual(
+    loadedAtStart.filter((path) => /react-native|\.native\./.test(path)),
+    [],
+  );
+});
+
+const loadNativeEntry = (localize) => {
+  const entry = require.resolve("../dist/commonjs/index.native.js");
+
+  delete require.cache[entry];
+  require.cache[require.resolve("react-native-localize")] = localize;
+  return require(entry).pluralize;
+};
+
+test("asks react-native-localize for the language in React Native", () => {
+  let locales = [{ languageTag: "ru-RU" }];
+  const pluralizeNative = loadNativeEntry({
+    exports: { getLocales: () => locales },
+    loaded: true,
+  });
+
+  assert.equal(pluralizeNative(5, ["синица", "синицы", "синиц"]), "синиц");
+
+  locales = [];
+  assert.equal(pluralizeNative(5, ["bird", "birds"]), "birds");
+});
+
+test("does without react-native-localize in React Native", () => {
+  const pluralizeNative = loadNativeEntry({
+    get exports() {
+      throw new Error("Cannot find module");
+    },
+    loaded: true,
+  });
+
+  systemLocale = "ru-RU";
+  assert.equal(pluralizeNative(5, ["синица", "синицы", "синиц"]), "синиц");
 });

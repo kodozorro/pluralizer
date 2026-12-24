@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- Works in any TypeScript or JavaScript project, not only in React Native: in browsers, in Node.js and wherever else there is `Intl`.
+- `react-native-localize` is optional. In React Native, the package still asks it for the language of the phone if the app has it. Everywhere else, the language comes from `Intl`.
+- Installing the package no longer brings React Native along.
+
 ## 2.0.0
 
 ### Breaking changes

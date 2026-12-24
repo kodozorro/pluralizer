@@ -3,36 +3,34 @@
 [![npm](https://img.shields.io/npm/v/@kodozorro/pluralizer)](https://www.npmjs.com/package/@kodozorro/pluralizer)
 [![CI](https://github.com/kodozorro/pluralizer/actions/workflows/ci.yml/badge.svg)](https://github.com/kodozorro/pluralizer/actions/workflows/ci.yml)
 
-Picks the form of a word that goes with a number: 1 bird, 5 birds; 1 синица, 3 синицы, 5 синиц. Knows the rules of [50 languages](#order-of-the-forms). Made for React Native, written in TypeScript.
+Picks the form of a word that goes with a number: 1 bird, 5 birds; 1 синица, 3 синицы, 5 синиц. Knows the rules of [50 languages](#order-of-the-forms). Works in browsers, Node.js and React Native. Written in TypeScript, has no dependencies.
 
 It **doesn't generate anything**: you pass all the forms of a word, and it picks the right one.
 
 ## Install
 
 ```bash
-npm install @kodozorro/pluralizer react-native-localize
+npm install @kodozorro/pluralizer
 ```
-
-[react-native-localize](https://github.com/zoontek/react-native-localize) (version 2 or 3) tells the language of the device. It has native code, so rebuild the app after you install it.
 
 Upgrading from version 1? See the [changelog](https://github.com/kodozorro/pluralizer/blob/main/CHANGELOG.md).
 
 ## Usage
 
-```tsx
+```ts
 import pluralize from "@kodozorro/pluralizer";
 
-<Text>I have {pluralize(count, ["bird", "birds"], true, false, "en")}</Text>;
-// I have 1 bird
-// I have 5 birds
+pluralize(1, ["bird", "birds"], true, false, "en"); // "1 bird"
+pluralize(5, ["bird", "birds"], true, false, "en"); // "5 birds"
 
-<Text>
-  У меня {pluralize(count, ["синица", "синицы", "синиц"], true, false, "ru")}
-</Text>;
-// У меня 1 синица
-// У меня 3 синицы
-// У меня 5 синиц
+const words = ["синица", "синицы", "синиц"];
+
+pluralize(1, words, true, false, "ru"); // "1 синица"
+pluralize(3, words, true, false, "ru"); // "3 синицы"
+pluralize(5, words, true, false, "ru"); // "5 синиц"
 ```
+
+CommonJS works too: `const { pluralize } = require("@kodozorro/pluralizer")`.
 
 Only the first two arguments are required:
 
@@ -46,15 +44,19 @@ pluralize(number, words, withNumber, after, locale);
 | `words`      | `string[]` | All forms of the word, in the [order its language needs](#order-of-the-forms)       |
 | `withNumber` | `boolean`  | Add the number before the word: `5 birds`                                           |
 | `after`      | `boolean`  | Together with `withNumber`, put the number after the word: `birds 5`                |
-| `locale`     | `string`   | Language of the words: `ru`, `pt-BR`. By default, the language the device is set to |
+| `locale`     | `string`   | Language of the words: `ru`, `pt-BR`. By default, the language of the user's system |
 
 ### Which language to pass
 
-`locale` is the language **the words are in**, so pass the language your app is shown in. If it is not in the table below, `pluralize` throws a `RangeError`.
+`locale` is the language **the words are in**, so pass the language your site or app is shown in. If it is not in the table below, `pluralize` throws a `RangeError`.
 
-Leave `locale` out only if the words are always in the language of the device. When they clearly are not, because that language is not in the table or needs a different number of forms, the first form goes with 1 and the second with everything else, as in English.
+Without `locale`, the package takes the language of the system the code runs on: of the browser, of the phone, or of the server, which knows nothing about the visitor. Leave `locale` out only if the words are always in that language. When they clearly are not, because the language is not in the table or needs a different number of forms, the first form goes with 1 and the second with everything else, as in English.
 
 If you pass fewer forms than the language needs, the last one is used in place of the missing ones.
+
+### React Native
+
+If you always pass `locale`, there is nothing to set up. If you leave it out, install [react-native-localize](https://github.com/zoontek/react-native-localize) (version 2 or 3) as well: the package asks it for the language of the phone. Without it, iOS only reports the languages your app itself declares.
 
 ## Order of the forms
 
